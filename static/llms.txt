@@ -1,0 +1,26 @@
+# zenon-post-quantum
+
+> Post-Quantum Cryptography Architecture, Cross-Chain Research Survey (Bitcoin BIP-360/361, Solana Transaction v1 / Falcon / ML-DSA / Quantumglow / Ed25519-PoKoS, Algorand, Sui/Aptos), Formal Wire & State Specification, and File-by-File Go 1.26 (`go-zenon-v1`), Rust (`zenon-rs`), and Wallet (`syrius`) Implementation Blueprint for the Zenon Network of Momentum.
+
+## Single-File Complete Corpus (Recommended for LLMs & Coding Agents)
+
+- [Complete Specification & Blueprint (llms-full.txt)](https://0x3639.github.io/zenon-post-quantum/llms-full.txt): Single concatenated Markdown corpus containing every threat audit, byte-level wire layout, Dynamic Plasma formula, Spork transition rule, and Go 1.26 code blueprint.
+
+## Documentation & Specifications
+
+- [Executive Overview & Architecture](https://0x3639.github.io/zenon-post-quantum/raw/intro.md): 60-second TL;DR, 3-tier NIST post-quantum stack (ML-DSA-44, FN-DSA-512, SLH-DSA-SHAKE-128s), architectural invariants, and LLM ingestion map. (HTML: https://0x3639.github.io/zenon-post-quantum/docs/intro)
+- [Quantum Threat Model on Zenon (NoM)](https://0x3639.github.io/zenon-post-quantum/raw/landscape/quantum-threat-model.md): Complete cryptographic audit of go-zenon-v1: Shor vs. Grover exposure across Ed25519, secp256k1, BIP-340, PTLC [k]G locks, P2P, and 152-bit address hashes. (HTML: https://0x3639.github.io/zenon-post-quantum/docs/landscape/quantum-threat-model)
+- [Industry Survey: Bitcoin, Solana & Peer L1s](https://0x3639.github.io/zenon-post-quantum/raw/landscape/bitcoin-and-solana.md): Analysis of Bitcoin BIP-360 (P2MR) & BIP-361, Solana Transaction v1 (4 KiB), Falcon/ML-DSA, Quantumglow & Ed25519-PoKoS, plus Algorand, Sui, Aptos, and Ethereum. (HTML: https://0x3639.github.io/zenon-post-quantum/docs/landscape/bitcoin-and-solana)
+- [Post-Quantum Signature Evaluation](https://0x3639.github.io/zenon-post-quantum/raw/landscape/signature-schemes.md): Byte-exact benchmark comparison of ML-DSA-44/65 (FIPS 204), FN-DSA-512/1024 (FIPS 206), SLH-DSA-SHAKE-128s (FIPS 205), and stateful XMSS/Winternitz against Zenon 10s Momentum limits. (HTML: https://0x3639.github.io/zenon-post-quantum/docs/landscape/signature-schemes)
+- [0x02 Addresses, AuthRegistry & Wallet KDF](https://0x3639.github.io/zenon-post-quantum/raw/specification/addresses-and-key-derivation.md): 20-byte types.Address ABI preservation, class byte 0x02 PQ addresses, AuthRegistry in-place key rotation for locked Stake/Pillar/Sentinel accounts, and deterministic BIP-39 KDF. (HTML: https://0x3639.github.io/zenon-post-quantum/docs/specification/addresses-and-key-derivation)
+- [AccountBlock v2, Witness Envelope & PK Caching](https://0x3639.github.io/zenon-post-quantum/raw/specification/account-blocks-and-pk-caching.md): Canonical algID wire envelope, SegWit-style 306B hash preimage preservation, sequential AccountStore public-key caching (35%-57% savings), and Stage-2 parallel pre-verifier rules. (HTML: https://0x3639.github.io/zenon-post-quantum/docs/specification/account-blocks-and-pk-caching)
+- [Dynamic Plasma Witness Pricing & DoS Hardening](https://0x3639.github.io/zenon-post-quantum/raw/specification/dynamic-plasma-and-dos.md): Closing the unpriced PublicKey/Signature DoS vector in GetBasePlasmaForAccountBlock with exact witness byte surcharges and verification compute weights. (HTML: https://0x3639.github.io/zenon-post-quantum/docs/specification/dynamic-plasma-and-dos)
+- [Consensus, Embedded Contracts (Bridge, PTLC, Swap) & P2P](https://0x3639.github.io/zenon-post-quantum/raw/specification/consensus-bridge-ptlc-p2p.md): Pillar producer rotation, 21-of-30 Narwhal & Tusk BFT certificate sizing without BLS, t-of-n ML-DSA Bridge Guardians, PTLC/HTLC rules, and libp2p X25519MLKEM768. (HTML: https://0x3639.github.io/zenon-post-quantum/docs/specification/consensus-bridge-ptlc-p2p)
+- [3-Phase Spork Rollout & Ed25519-PoKoS Seed Rescue](https://0x3639.github.io/zenon-post-quantum/raw/migration/spork-roadmap-and-pokos.md): Phased Spork activation schedule and STARK-based Zero-Knowledge Proof of Knowledge of Seed (Ed25519-PoKoS) rescue specification for dormant BIP-39 accounts. (HTML: https://0x3639.github.io/zenon-post-quantum/docs/migration/spork-roadmap-and-pokos)
+- [go-zenon-v1 LLM Implementation Blueprint (Go 1.26)](https://0x3639.github.io/zenon-post-quantum/raw/migration/go-zenon-v1-blueprint.md): 8-stage, file-by-file AI coding agent refactoring blueprint mapped to go-zenon-v1 L0-L9 packages, zenon-rs crates, and syrius Dart wallet with Go 1.26 crypto/mldsa & crypto/mlkem code and Bend laws. (HTML: https://0x3639.github.io/zenon-post-quantum/docs/migration/go-zenon-v1-blueprint)
+
+## Target Codebases Referenced
+
+- [0x3639/go-zenon-v1](https://github.com/0x3639/go-zenon-v1): Clean-room Go 1.26 full node & Pillar validator (`pebble/v2`, 4-stage sync pipeline, Bend 2.0.40 + Lean 4.34.0 proofs).
+- [0x3639/zenon-rs](https://github.com/0x3639/zenon-rs): Rust Network of Momentum node implementation.
+- [zenon-network/go-zenon](https://github.com/zenon-network/go-zenon): Legacy Alphanet Go reference node.
