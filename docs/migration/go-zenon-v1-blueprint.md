@@ -1,30 +1,31 @@
 ---
 id: go-zenon-v1-blueprint
-title: go-zenon-v1 LLM Implementation Blueprint (Go 1.26)
-sidebar_label: Go 1.26 Blueprint (LLM Ready)
+title: go-zenon-v1 LLM Implementation Blueprint (Go 1.27)
+sidebar_label: Go 1.27 Blueprint (LLM Ready)
 sidebar_position: 2
 ---
 
-# `go-zenon-v1` LLM Implementation Blueprint (`Go 1.26`)
+# `go-zenon-v1` LLM Implementation Blueprint (`Go 1.27`)
 
-> **Audience:** Starts with the **acyclic package map (`L0`–`L9`)** for human maintainers, followed by an **8-stage, file-by-file AI coding agent refactoring blueprint** with ready-to-compile Go 1.26 `crypto/mldsa` and `crypto/mlkem` implementations, error-precedence rules, cross-client notes (`zenon-rs` & `syrius`), and **Bend 2.0.40 + Lean 4.34.0** proof laws.
+> **Audience:** Starts with the **acyclic package map (`L0`–`L9`)** for human maintainers, followed by an **8-stage, file-by-file AI coding agent refactoring blueprint** with Go 1.27 `crypto/mldsa` and `crypto/mlkem` implementation sketches (the `SLH-DSA` / `FN-DSA` verifiers they dispatch to are not included; see the Stage 1 caution), error-precedence rules, cross-client notes (`zenon-rs` & `syrius`), and **Bend 2.0.40 + Lean 4.34.0** proof laws.
 
 ---
 
 ## Ground-Truth Impact Map Across `go-zenon-v1` (`L0`–`L9`)
 
-`go-zenon-v1` enforces a strictly acyclic `L0` → `L9` package DAG (`OWNERSHIP.tsv`). Every post-quantum addition fits cleanly inside existing layers **without introducing a single new external `go.mod` dependency** for Phase 1 (`ML-DSA-44`, `SLH-DSA-SHAKE-128s`, and `ML-KEM-768` all build on Go 1.26 stdlib + `internal/crypto/keccak.go`):
+`go-zenon-v1` enforces a strictly acyclic `L0` → `L9` package DAG (`OWNERSHIP.tsv`). Every post-quantum addition fits cleanly inside existing layers **without introducing a single new external `go.mod` dependency** for Phase 1 (`ML-DSA-44`, `SLH-DSA-SHAKE-128s`, and `ML-KEM-768` all build on the Go 1.27 stdlib + `internal/crypto/keccak.go`). **Prerequisite:** `crypto/mldsa` was added in Go 1.27 (August 2026) and does not exist in Go 1.26, so `go.mod` must first move from `go 1.26.0` to `go 1.27`:
 
 | Layer | Package Path | Files Added / Modified | Responsibility |
 |:---:|---|---|---|
+| — | *(module root)* | `go.mod` | Bump the `go` directive from `1.26.0` to `1.27` (`crypto/mldsa` is Go 1.27+) |
 | **L0** | `internal/common` | `params.go` | Add `PostQuantumAccountsSporkID`, `PostQuantumConsensusSporkID`, `LegacyCryptoSunsetSporkID`, `AccountBlockVersionV2 = 2`, `ABWitnessBytePlasma = 17` |
-| **L1** | `internal/crypto` | `pq.go` *(new)*, `mldsa.go` *(new)*, `slhdsa.go` *(new)*, `slip0010_pq.go` *(new)* | `AlgID` dispatch, Go 1.26 `crypto/mldsa` wrapper, pure-Keccak `SLH-DSA-SHAKE-128s`, domain-separated PQ `SLIP-0010` KDF |
+| **L1** | `internal/crypto` | `pq.go` *(new)*, `mldsa.go` *(new)*, `slhdsa.go` *(new)*, `slip0010_pq.go` *(new)* | `AlgID` dispatch, Go 1.27 `crypto/mldsa` wrapper, pure-Keccak `SLH-DSA-SHAKE-128s`, domain-separated PQ `SLIP-0010` KDF |
 | **L2** | `internal/types` | `address.go` | Add `PQUserAddrByte = 0x02`, `PQPubKeyToAddress(algID, rawPub)`, era-gated `IsUserAddress` |
 | **L3** | `internal/nom` | `account_block.go`, `momentum.go` | Zero wire changes needed; add helper methods `SigAlgID() (uint8, bool)` |
 | **L4** | `internal/pow` | `plasma.go` | Add stateless `WitnessPlasma(block)` inside `GetBasePlasmaForAccountBlock` when `hasPQAccounts && block.Version >= 2` |
 | **L5** | `internal/chain` | `account_store.go`, `spork_index.go` | Add `PrefixAccountPubKey = 0x09` (`GetCachedPubKey` / `SetCachedPubKey`) + `HotStateCache` pubkey slot |
 | **L6** | `internal/vm` | `contracts/auth/` *(new)*, `contracts/ptlc/ptlc.go`, `contracts/bridge/`, `verifier/account_block.go`, `verifier/momentum.go` | `AuthRegistryContract`, Stage-2 `PreverifyAccountBlock` PQ dispatch, `AccountStore[0x09]` enforcement, `wrapIfBodyTampered` bounds, `PTLC` types `3..4`, `Bridge` PQ Guardian quorum |
-| **L7** | `internal/p2p` | `libp2p/server.go`, `switcher/switcher.go` | Enable hybrid `X25519MLKEM768` stream security via Go 1.26 `crypto/tls` / `crypto/mlkem`; sunset `RLPx` |
+| **L7** | `internal/p2p` | `libp2p/server.go`, `switcher/switcher.go` | Enable hybrid `X25519MLKEM768` stream security via Go stdlib `crypto/tls` / `crypto/mlkem` (available since Go 1.24); sunset `RLPx` |
 | **L8** | `internal/wallet`, `internal/rpc` | `keystore.go`, `manager.go`, `api_embedded_ext.go` | Derive `m/44'/73404'/1'/alg'/idx'`, sign `Version = 2` blocks, expose `embedded.auth.*` JSON-RPC methods |
 
 ---
@@ -46,9 +47,9 @@ Execute **Stages 1 through 8 strictly in order**, one commit/PR per stage. After
 
 ---
 
-### Stage 1: Add `internal/crypto/mldsa.go` & `pq.go` Using Go 1.26 `crypto/mldsa`
+### Stage 1: Add `internal/crypto/mldsa.go` & `pq.go` Using Go 1.27 `crypto/mldsa`
 
-Create `internal/crypto/pq.go` and `internal/crypto/mldsa.go` wrapping Go 1.26's standard library `crypto/mldsa` with strict length guards and FIPS 204 domain-separation contexts:
+Create `internal/crypto/pq.go` and `internal/crypto/mldsa.go` wrapping Go 1.27's standard library `crypto/mldsa` (bump `go.mod` to `go 1.27` first) with strict length guards and FIPS 204 domain-separation contexts:
 
 ```go title="internal/crypto/pq.go"
 package crypto
@@ -158,10 +159,9 @@ func MLDSA44KeyPairFromSeed(seed32 []byte) (rawPub []byte, priv *mldsa.PrivateKe
 
 // SignMLDSA44Deterministic computes a deterministic 2,420-byte FIPS 204 ML-DSA-44 signature.
 func SignMLDSA44Deterministic(sk *mldsa.PrivateKey, msg []byte, domainCtx string) ([]byte, error) {
-	return sk.Sign(nil, msg, &mldsa.Options{
-		Context:       domainCtx,
-		Deterministic: true,
-	})
+	// crypto/mldsa exposes deterministic signing as a separate method;
+	// mldsa.Options has a single field, Context (at most 255 bytes).
+	return sk.SignDeterministic(msg, &mldsa.Options{Context: domainCtx})
 }
 
 // VerifyMLDSA44 verifies a 2,420-byte ML-DSA-44 signature against a 1,312-byte public key.
@@ -176,6 +176,10 @@ func VerifyMLDSA44(rawPub, msg, rawSig []byte, domainCtx string) bool {
 	return mldsa.Verify(pk, msg, rawSig, &mldsa.Options{Context: domainCtx}) == nil
 }
 ```
+
+:::caution Not Yet Self-Contained
+`VerifyWire` dispatches to `VerifySLHDSA128s` and `VerifyFNDSA512`, which this blueprint does not define. Neither Go 1.26 nor Go 1.27 ships `SLH-DSA` or `FN-DSA` in the standard library, so `internal/crypto` will not compile until `slhdsa.go` (Phase 1: a hand-written FIPS 205 verifier on top of `internal/crypto/keccak.go`) and an `FN-DSA-512` verifier (Phase 2; FIPS 206 is still a draft) exist. Until then, stub `VerifyFNDSA512` to return `false`.
+:::
 
 ---
 
@@ -216,6 +220,12 @@ func VerifyMLDSA44(rawPub, msg, rawSig []byte, domainCtx string) bool {
    * `RotateKey(uint8 algId, bytes newPublicKey, bytes newKeyPopSignature, bool revokeLegacy)` (`EmbeddedSimplePlasma = 52,500` + calldata/witness plasma).
    * Register `AuthRegistryContract` in `internal/vm/supervisor/registry_all.go` gated on `SporkBitPQAccounts`.
 
+:::caution Not yet covered by Stage 5 (proposed)
+* The `AuthRegistry` also needs a height-indexed `AuthIndex` that rolls back with Momentums, and an `ErrABAuthStale` check ([Proposed Resolutions §4](../specification/design-gap-resolutions#auth-snapshot)).
+* The record needs `legacyRooted` and `recordNonce` fields ([§2](../specification/design-gap-resolutions#authregistry-precedence)).
+* No stage builds the Phase 3 `Ed25519-PoKoS` STARK verifier ([§1](../specification/design-gap-resolutions#pokos-transport)).
+:::
+
 ---
 
 ### Stage 6: Update `PreverifyAccountBlock`, `accountBlockVerifier` & `VerifyMomentum`
@@ -234,14 +244,14 @@ func VerifyMLDSA44(rawPub, msg, rawSig []byte, domainCtx string) bool {
 
 1. **`internal/vm/contracts/ptlc/ptlc.go`:** Add `PointTypeMLDSA44 = 3` and `PointTypeFNDSA512 = 4` (`pointLock = SHA3-256(rawPub)[32]`, `witness = rawPub || rawSig`).
 2. **`internal/vm/contracts/bridge/`:** Add Guardian PQ public-key registry and `t-of-n` bitmap multi-signature verification over `UnwrapMessageHash` (`DomainBridgeV2`).
-3. **`internal/p2p/libp2p/server.go`:** Enable Go 1.26 `crypto/tls` (`CurvePreferences: []tls.CurveID{tls.X25519MLKEM768}`) alongside Noise / PQ-peer-ID support.
+3. **`internal/p2p/libp2p/server.go`:** Enable the Go stdlib `crypto/tls` (`CurvePreferences: []tls.CurveID{tls.X25519MLKEM768}`) alongside Noise / PQ-peer-ID support.
 
 ---
 
 ### Stage 8: Cross-Client Parity (`zenon-rs` & `syrius`) and Bend 2.0.40 Formal Laws
 
 * **`zenon-rs` (Rust):** Use the RustCrypto audited crates `ml-dsa` (FIPS 204), `slh-dsa` (FIPS 205), and `fn-dsa` (`c-fn-dsa` / pure-Rust integer verifier by Thomas Pornin) behind the exact same `algID` wire tags. Run the 6-node 3-way `mixed-testnet-fuzzer` (`go-zenon-v1 + zenon-rs`) across live `PostQuantumAccountsSpork` activation, 3v3 reorgs (`Pop()` reverting `AccountStore[0x09]` and `AuthRegistry`), and malformed witness fuzzing.
-* **`syrius` (Dart/Flutter):** Expose `libznn` C-ABI exports (`ZnnSignAccountBlockPQ`, `ZnnDerivePQAddress`) directly from `go-zenon-v1/cmd/libznn/exports.go` so `syrius` desktop/mobile inherits Go 1.26's constant-time `crypto/mldsa` with zero duplicate Dart lattice math!
+* **`syrius` (Dart/Flutter):** Expose `libznn` C-ABI exports (`ZnnSignAccountBlockPQ`, `ZnnDerivePQAddress`) directly from `go-zenon-v1/cmd/libznn/exports.go` so `syrius` desktop/mobile inherits Go 1.27's constant-time `crypto/mldsa` with zero duplicate Dart lattice math!
 * **New Bend 2.0.40 Formal Verification Suite (`test/bend/pq_witness/`):**
   1. `Law_PKCache_Idempotence`: Once `AccountStore[0x09]` or `AuthRegistry` is populated at height `H`, every valid block at `H' > H` satisfies `len(PublicKey) == 0`, and `Pop(H)` restores exact pre-`H` auth state.
   2. `Law_LegacyLockout_Monotonic`: Once `authRecord.legacyRevoked == true`, no sequence of `Ed25519` (`0x00`) blocks is ever accepted on that address.

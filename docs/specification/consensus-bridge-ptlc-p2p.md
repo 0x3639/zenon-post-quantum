@@ -31,16 +31,16 @@ In `internal/consensus/engine/legacy_dpos.go:274-306` and `internal/vm/verifier/
 :::tip Why Zenon Should NOT Use BLS12-381 or Complex STARK Vote Aggregation
 Classical Narwhal/HotStuff implementations use `BLS12-381` aggregate signatures, which are **completely broken by Shor's algorithm**. Meanwhile, Ethereum's Lean Consensus needs heavy STARK-aggregated XMSS proofs only because Ethereum has ~1,000,000 validators per epoch.
 
-Zenon elects **`NodeCount = 30` Pillars per tick (`2f+1 = 21` signers)** (`internal/common/params.go:280`)!
+Zenon elects **`NodeCount = 30` Pillars per tick** (`internal/common/params.go:280`). With `n = 30`, `f = ⌊(n − 1)/3⌋ = 9`, so a quorum is **`n − f = 21` signers** (> 2/3; the textbook `2f+1` equals `n − f` only when `n = 3f + 1`). The `Certificate` is stake-weighted (`seam.go:202`), so the worst case is all `30` signatures: `4 + 30 × 666 = 19,984 B` (`FN-DSA-512`) or `4 + 30 × 2,420 = 72,604 B` (`ML-DSA-44`).
 :::
 
 With `NodeCount = 30`, a simple **concatenated multi-signature + 32-bit signer bitmask** (storing Pillar producing public keys in `ElectionData` so certificates omit public keys) is tiny and verifies in under `1 ms` across 8 cores:
 
 | BFT Certificate Scheme (`21` of `30` Pillars) | Certificate `Signature` Size | Parallel Verify Latency (8 Cores) | Pairing / Lattice Assumptions |
 |---|---:|---:|---|
-| **`FN-DSA-512` (`algID = 0x02`)** | **`4 B bitmap + 21 × 666 B = 13,990 B (~13.7 KiB)`** | **`~0.10 ms`** | NTRU Lattice (FIPS 206) |
-| **`ML-DSA-44` (`algID = 0x01`)** | **`4 B bitmap + 21 × 2,420 B = 50,824 B (~49.6 KiB)`** | **`~0.14 ms`** | Module-LWE (FIPS 204, Go 1.26 stdlib) |
-| Epoch-Bound `XMSS-SHAKE_14_256` (`2^14` sigs/day) | `4 B bitmap + 21 × 2,692 B = 56,536 B (~55.2 KiB)` | `~1.10 ms` | **Pure SHAKE256 (Zero Lattice!)** |
+| **`FN-DSA-512` (`algID = 0x02`)** | **`4 B bitmap + 21 × 666 B = 13,990 B (~13.7 KiB)`** | **`~0.10 ms`** | NTRU Lattice (FIPS 206 draft) |
+| **`ML-DSA-44` (`algID = 0x01`)** | **`4 B bitmap + 21 × 2,420 B = 50,824 B (~49.6 KiB)`** | **`~0.14 ms`** | Module-LWE (FIPS 204, Go 1.27+ stdlib) |
+| Epoch-Bound `XMSS-SHAKE_14_256` (`2^14` sigs/day) | `4 B bitmap + 21 × 2,628 B = 55,192 B (~53.9 KiB)` | `~1.10 ms` | **Pure SHAKE256 (Zero Lattice!)** |
 
 ---
 
@@ -90,3 +90,7 @@ In `internal/p2p/libp2p/server.go:26, 65-95` and `internal/p2p/legacy/rlpx.go`:
    Go 1.26's standard library includes **`crypto/mlkem`** (`mlkem.GenerateKey768()`, `X25519MLKEM768` in `crypto/tls`). Configure `go-libp2p` TLS 1.3 (`libp2p-tls` with Go 1.26 default `X25519MLKEM768` curve preferences) or PQ-Noise (`Noise_XX_25519_MLKEM768`) so all `/znn/eth/1` and `/znn/kad/1.0.0` traffic is immediately immune to **Harvest-Now-Decrypt-Later** recording.
 3. **Post-Quantum Peer Identity (`peer.ID`):**
    `NodeIDFromPeerID` (`server.go:75`) currently enforces `pub.Type() == lp2pcrypto.Secp256k1` to map onto legacy 64-byte `p2p.NodeID`. Decouple internal peer tracking (`peer.ID` multihash string) from 64-byte uncompressed `secp256k1` coordinates, and register a multicodec `ML-DSA-44` host identity key (`network-pq-private-key`, `32-byte` seed) so Sentinels and Pillar sentry nodes cannot be MITM-impersonated by a CRQC.
+
+:::note libp2p gaps (proposed)
+`go-libp2p`'s Noise transport offers no ML-KEM handshake today, and libp2p has no ML-DSA key type. Use the TLS 1.3 transport for hybrid key exchange, and bind Pillar PQ keys to each session through the TLS exporter until upstream support exists. See [Proposed Resolutions §7.3](./design-gap-resolutions#73-libp2p-key-exchange-versus-authentication).
+:::

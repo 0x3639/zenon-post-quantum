@@ -97,7 +97,7 @@ const config: Config = {
         },
         {
           to: '/docs/migration/go-zenon-v1-blueprint',
-          label: 'Go 1.26 Blueprint',
+          label: 'Go 1.27 Blueprint',
           position: 'left',
         },
         {
@@ -137,7 +137,7 @@ const config: Config = {
           title: 'Migration & LLM Corpus',
           items: [
             {label: '3-Phase Spork & Ed25519-PoKoS', to: '/docs/migration/spork-roadmap-and-pokos'},
-            {label: 'go-zenon-v1 Go 1.26 Blueprint', to: '/docs/migration/go-zenon-v1-blueprint'},
+            {label: 'go-zenon-v1 Go 1.27 Blueprint', to: '/docs/migration/go-zenon-v1-blueprint'},
             {label: 'llms.txt (Agent Index)', href: 'pathname:///llms.txt'},
             {label: 'llms-full.txt (Full Spec)', href: 'pathname:///llms-full.txt'},
             {label: '0x3639/zenon-post-quantum', href: 'https://github.com/0x3639/zenon-post-quantum'},

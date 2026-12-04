@@ -7,7 +7,7 @@ sidebar_position: 1
 
 # `0x02` Addresses, `AuthRegistry` & Wallet KDF
 
-> **TL;DR:** Keep `types.Address` at **exact 20 bytes (`z1...` Bech32)** so all 12 embedded contracts, ABI words, `AccountHeader`s (`60 B`), and storage keys remain 100% unchanged. Introduce user class byte **`0x02`** (`z1p...` / `z1r...` under HRP `"z"`) for fresh post-quantum accounts, deploy a `13th` embedded contract **`AuthRegistryContract`** (`0x01...`) so existing `0x00` addresses with locked `Stake`, `Pillar`, or `Sentinel` state can rotate to a PQ key **in place**, and derive all PQ keys deterministically from existing 24-word `BIP-39` seeds.
+> **TL;DR:** Keep `types.Address` at **exact 20 bytes (`z1...` Bech32)** so all 12 embedded contracts, ABI words, `AccountHeader`s (`60 B`), and storage keys remain 100% unchanged. Introduce user class byte **`0x02`** (`z1q2…` / `z1qf…` / `z1qg…` / `z1qt…` under HRP `"z"`) for fresh post-quantum accounts, deploy a `13th` embedded contract **`AuthRegistryContract`** (`0x01...`) so existing `0x00` addresses with locked `Stake`, `Pillar`, or `Sentinel` state can rotate to a PQ key **in place**, and derive all PQ keys deterministically from existing 24-word `BIP-39` seeds.
 
 ---
 
@@ -23,9 +23,11 @@ Changing `AddressSize` from `20` to `32` bytes would fork every ABI selector, st
 
 | `addr[0]` | Constant Name | Bech32 Prefix (`HRP = "z"`) | Meaning & Payable Status |
 |:---:|---|---|---|
-| `0x00` | `UserAddrByte` | `z1q...` | Legacy `Ed25519` user address (may bind a PQ key in `AuthRegistry`) |
+| `0x00` | `UserAddrByte` | `z1qq…` / `z1qp…` / `z1qz…` / `z1qr…` | Legacy `Ed25519` user address (may bind a PQ key in `AuthRegistry`) |
 | `0x01` | `ContractAddrByte` | `z1qxemdedded...` | Canonical Embedded Contract address |
-| **`0x02`** | **`PQUserAddrByte`** | **`z1z...` / `z1y...`** | **Native Post-Quantum user address** (`algID` ∈ `{0x01, 0x02, 0x03, 0x81}`) |
+| **`0x02`** | **`PQUserAddrByte`** | **`z1q2…` / `z1qf…` / `z1qg…` / `z1qt…`** | **Native Post-Quantum user address** (`algID` ∈ `{0x01, 0x02, 0x03, 0x81}`) |
+
+> **Bech32 prefix note:** the class byte fills only the first 8 of the first 10 encoded bits, so every class byte from `0x00` to `0x07` encodes to a leading `z1q`. The class shows in the next character, which also carries the top 2 bits of `addr[1]`: `q`/`p`/`z`/`r` → `0x00`, `y`/`9`/`x`/`8` → `0x01`, `g`/`f`/`2`/`t` → `0x02`.
 
 :::info Required Helper Updates in `internal/types/address.go` & `ptlc.go`
 1. Update `(a Address) IsUserAddress() bool` (`address.go:197`) from `a[0] == UserAddrByte` to:
@@ -100,10 +102,16 @@ Deploy **`AuthRegistryContract`** (`0x01` embedded class address `z1qxemdeddedxa
 #### Storage Layout Inside `AuthRegistryContract` (`[0x04]` Contract State)
 
 * **Key:** `[0x01] || userAddr[20]` (`21 bytes`) → ABI-packed `authRecord`.
-* **Proof of Possession (`newKeyPopSignature`):** Prevents a user from bricking their account by accidentally registering a corrupted `newPublicKey` for which they do not hold the secret key. `newKeyPopSignature` MUST verify under `(algId, newPublicKey)` over the 61-byte domain-separated digest:
+* **Proof of Possession (`newKeyPopSignature`):** Prevents a user from bricking their account by accidentally registering a corrupted `newPublicKey` for which they do not hold the secret key. `newKeyPopSignature` MUST verify under `(algId, newPublicKey)` over the 32-byte `SHA3-256` digest of a 57-byte domain-separated preimage (`20 + 8 + 20 + 8 + 1` bytes):
   `SHA3-256("zenon-auth-rotate:v1" || be_u64(chainId) || sendBlock.Address[20] || be_u64(sendBlock.Height) || [algId])`.
 * **Immediate Legacy Lockout (`revokeLegacy = true`):** Once `AuthRegistryContract` executes `ReceiveBlock`, `legacyRevoked` becomes `true`. From the next Momentum onward, `accountBlockVerifier.signature` **rejects** `Ed25519` (`algID = 0x00`) on `userAddr`—even before the Phase 3 network-wide sunset!
 * **Zero-Exposure First Tx for Untouched `0x00` Accounts:** During Phase 1–2, an untouched `0x00` account (`Height = 1`) whose first block is a `UserSend` (or `UserReceive` followed immediately in the same Momentum by `RotateKey`) only exposes its `Ed25519` key for a single 10-second slot before `legacyRevoked = true` permanently locks out Shor attacks.
+
+:::caution Open design gaps (proposed resolutions)
+* **`revokeLegacy = false` is undefined.** Once a record exists, the resolution flowchart always uses the record's key, so the flag changes nothing. See [Proposed Resolutions §3](./design-gap-resolutions#revoke-legacy).
+* **The rotation is not pinned to a Momentum.** "From the next Momentum onward" does not say which state verifiers read. The exposure window is also at least two Momentums plus mempool time, not one 10-second slot. See [§4](./design-gap-resolutions#auth-snapshot).
+* **The Ed25519-authorized `RotateKey` can be raced by a CRQC.** See [§2](./design-gap-resolutions#authregistry-precedence).
+:::
 
 ---
 
@@ -125,7 +133,7 @@ Derivation:     m / 44' / 73404' / 1' / <algId>' / <accountIndex>'
 | `algId'` Segment | Target Scheme | Seed Extraction from 32-Byte Leaf `SLIP0010Key.Key` |
 |:---:|---|---|
 | `1'` (`0x80000001`) | `ML-DSA-44` | Pass `leaf.Key[0:32]` directly to `mldsa.NewPrivateKey(mldsa.MLDSA44(), leaf.Key[:])` |
-| `2'` (`0x80000002`) | `FN-DSA-512` | Expand `SHAKE256("zenon-fndsa512-keygen:v1" \|\| leaf.Key[:], 64)` into deterministic fixed-point FIPS 206 keygen |
+| `2'` (`0x80000002`) | `FN-DSA-512` | Expand `SHAKE256("zenon-fndsa512-keygen:v1" \|\| leaf.Key[:], 64)` into deterministic fixed-point FIPS 206 (draft) keygen |
 | `3'` (`0x80000003`) | `SLH-DSA-SHAKE-128s` | Expand `SHAKE256("zenon-slhdsa128s-keygen:v1" \|\| leaf.Key[:], 48)` → `(SK.seed[16], SK.prf[16], PK.seed[16])` |
 
 :::tip UX Win for Syrius Users

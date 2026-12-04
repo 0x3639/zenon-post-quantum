@@ -89,3 +89,8 @@ Step 4 (Zenon):     addr20   = 0x00 || FIPS202_SHA3_256(pubKey_A)[0:19]
 1. **Standard BIP-39 / Syrius / Ledger / CLI Wallets:** 100% compatible with `RescueWithPoKoS`, because RFC 8032 always hashes a 32-byte seed `leafSeed32` through `SHA-512` before clamping `scalar_s`. Only the single `SHA-512` + `[s]B` + `SHA3-256` step needs to be proven (~`45,000` Plonky3/Starky trace rows; proof size `~65–110 KB`, client prove time `~0.8s`, validator verify time `~2.5 ms`).
 2. **Non-Standard "Raw Clamped Scalar" Keys:** Any custom tool that bypassed RFC 8032 seed hashing and generated a bare scalar `s` directly without a pre-`SHA-512` 32-byte seed MUST migrate via `AuthRegistry.RotateKey` during Phase 1 or Phase 2 (before `LegacyCryptoSunsetSpork`).
 :::
+
+:::caution Open design gaps (proposed resolutions)
+* At `~65–110 KB`, the proof exceeds `MaxDataLength = 16,384` bytes. At the calldata rate it would also cost more plasma than a whole Momentum allows. See [Proposed Resolutions §1](../specification/design-gap-resolutions#pokos-transport) for a transport and pricing rule and a benchmark gate.
+* The "`authRecord` MUST NOT already exist" precondition locks the rightful owner out after an Ed25519 `RotateKey` hijack. [§2](../specification/design-gap-resolutions#authregistry-precedence) proposes letting PoKoS take precedence over legacy-rooted records, adds a `recordNonce` public input, and enables rescue before Phase 3.
+:::

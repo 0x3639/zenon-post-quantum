@@ -7,7 +7,7 @@ sidebar_position: 3
 
 # Dynamic Plasma Witness Pricing & DoS Hardening
 
-> **TL;DR:** In `go-zenon-v1/internal/pow/plasma.go:269`, `GetBasePlasmaForAccountBlock` currently charges `68` plasma/byte (`ABByteDataPlasma`) **only on `block.Data`**, charging **`0` plasma** for `block.PublicKey` and `block.Signature`. With 96-byte `Ed25519` witnesses, that omission was harmless. With `1.5 KB – 7.9 KB` post-quantum witnesses, zero-cost witness bytes allow an attacker to exhaust the `8.0 MiB` `MaxMomentumContentBytes` cap (`~1,060` blocks instead of `~27,000`) and bloat Pebble v2 storage for just `21,000` base plasma. Introducing **`GetWitnessPlasma`** closes this DoS vector cleanly.
+> **TL;DR:** In `go-zenon-v1/internal/pow/plasma.go:269`, `GetBasePlasmaForAccountBlock` currently charges `68` plasma/byte (`ABByteDataPlasma`) **only on `block.Data`**, charging **`0` plasma** for `block.PublicKey` and `block.Signature`. With 96-byte `Ed25519` witnesses, that omission was harmless. With `1.5 KB – 7.9 KB` post-quantum witnesses, zero-cost witness bytes let an attacker attach `~7.9 KB` witnesses for the same `21,000` base plasma as a `96 B` `Ed25519` block: about `1.6 MB` per Momentum (`200` `SLH-DSA` blocks, `~19%` of the `8.0 MiB` `MaxMomentumContentBytes` cap) at the default `4,200,000` `MaxBasePlasmaInMomentum`, and up to the full cap (`~1,060` blocks instead of `~27,000`) once that limit is raised via `Plasma.SetVariables`, bloating Pebble v2 storage at no extra cost. Introducing **`GetWitnessPlasma`** closes this DoS vector cleanly.
 
 ---
 
@@ -32,7 +32,7 @@ And examine `verifyMomentumContent` in `internal/vm/verifier/momentum.go:385-435
 1. A Momentum admits user blocks until `totalBasePlasma <= vars.MaxBasePlasmaInMomentum` (`4,200,000` default, tunable up to `2,100,000,000`) **AND** `totalProtoBytes <= MaxMomentumContentBytes` (`8,388,608 B`).
 2. Dynamic Plasma (`pow.NextResourcePrice` in `internal/pow/dynamic_plasma.go`) adjusts `NextFusionPrice` (`P_F`) and `NextWorkPrice` (`P_W`) **strictly as a function of `usedFused` and `usedWork` base plasma**—it has **no visibility into `totalProtoBytes`** unless witness bytes contribute to `canonicalBase`!
 3. If a `7,857-byte` `SLH-DSA-SHAKE-128s` `UserReceive` block costs the exact same `21,000` base plasma (`10` fused QSR) as a `667-byte` cached `FN-DSA-512` block:
-   * It consumes **11.8× more wire bandwidth and disk space** and **40× more verifier CPU** at `0` marginal QSR/PoW cost.
+   * It consumes **11.8× more wire bandwidth and disk space** and **~51× more verifier CPU** (`~1,800 µs` vs. `~35 µs`) at `0` marginal QSR/PoW cost.
    * Worse, if `MaxBasePlasmaInMomentum` is raised via `Plasma.SetVariables`, attackers can hit the hard `8 MiB` `MaxMomentumContentBytes` wall while `totalBasePlasma` remains below `FusedPlasmaTarget`—**preventing `NextFusionPrice` and `NextWorkPrice` from rising during congestion!**
 
 ---
@@ -88,7 +88,7 @@ Recall `PlasmaPerFusionUnit = 2,100` (`1` fused QSR = `2,100` plasma; minimum ac
 ## 4. Consensus Invariants Preserved by This Formula
 
 1. **Client PoW FallbackStill Works Without QSR:**
-   Post-`DynamicPlasmaSpork`, `PostDPMaxPoWPlasmaForAccountBlock = 210,000,000,000` (`internal/pow/plasma.go:39`). Even a zero-QSR user onboarding their very first `ML-DSA-44` (`84,946` plasma) or `SLH-DSA-128s` (`194,937` plasma) transaction can generate client PoW (`difficulty = plasma * 1,500`, ~0.15s–0.35s on modern desktop/mobile cores)!
+   Post-`DynamicPlasmaSpork`, `PostDPMaxPoWPlasmaForAccountBlock = 210,000,000,000` (`internal/pow/plasma.go:39`). Even a zero-QSR user onboarding their very first `ML-DSA-44` (`84,946` plasma) or `SLH-DSA-128s` (`194,937` plasma) transaction can generate client PoW (`difficulty = plasma * 1,500`). Because `GetTargetByDifficulty` accepts a nonce with probability `1/difficulty`, that is an expected `~127M` and `~292M` `SHA3-256` evaluations respectively, `4×`–`9×` today's `31.5M` for a `21,000`-plasma block: tens of seconds to over a minute on one desktop core with the sequential `MinePoWNonce`, and a few seconds only with multi-core or GPU mining. The fallback keeps working, but PoW-only onboarding becomes markedly slower.
 2. **Strong Economic Incentive to Cache Public Keys:**
    Omitting `PublicKey` after `Height = 1` saves **`22,321` plasma (`~10.6 QSR`)** on every `ML-DSA-44` block and **`15,266` plasma (`~7.3 QSR`)** on every `FN-DSA-512` block.
 3. **Dynamic Plasma Controller Remains Saturation-Proof:**
@@ -98,4 +98,8 @@ Recall `PlasmaPerFusionUnit = 2,100` (`1` fused QSR = `2,100` plasma; minimum ac
 
 :::info Determinism Rule for `GetBasePlasmaForAccountBlock`
 Notice that `GetBasePlasmaForAccountBlock(blk, mask)` (`internal/pow/plasma.go:269`) is a **pure stateless function** of `blk` and `sporkMask`—called both in mempool admission and in `verifyMomentumContent` (`internal/vm/verifier/momentum.go:419`). Because `blk.Signature[0]` always carries `algID` (`len(blk.Signature) >= 1` for user blocks) and `len(blk.PublicKey)` + `len(blk.Signature)` are right on `blk`, `WitnessPlasma(blk)` remains **100% stateless with zero DB reads**!
+:::
+
+:::note User impact and PoKoS pricing (proposed)
+With the same fused QSR, a user can keep about one third as many cached ML-DSA-44 blocks in flight as today. [Proposed Resolutions §6](./design-gap-resolutions#economics) tabulates the effect on users and proposes tying the `12,600,000` cap and the controller targets to `PostQuantumAccountsSpork`. [§1](./design-gap-resolutions#pokos-transport) proposes witness-rate pricing for `RescueWithPoKoS` proofs.
 :::
