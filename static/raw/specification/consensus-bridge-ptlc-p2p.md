@@ -90,3 +90,7 @@ In `internal/p2p/libp2p/server.go:26, 65-95` and `internal/p2p/legacy/rlpx.go`:
    Go 1.26's standard library includes **`crypto/mlkem`** (`mlkem.GenerateKey768()`, `X25519MLKEM768` in `crypto/tls`). Configure `go-libp2p` TLS 1.3 (`libp2p-tls` with Go 1.26 default `X25519MLKEM768` curve preferences) or PQ-Noise (`Noise_XX_25519_MLKEM768`) so all `/znn/eth/1` and `/znn/kad/1.0.0` traffic is immediately immune to **Harvest-Now-Decrypt-Later** recording.
 3. **Post-Quantum Peer Identity (`peer.ID`):**
    `NodeIDFromPeerID` (`server.go:75`) currently enforces `pub.Type() == lp2pcrypto.Secp256k1` to map onto legacy 64-byte `p2p.NodeID`. Decouple internal peer tracking (`peer.ID` multihash string) from 64-byte uncompressed `secp256k1` coordinates, and register a multicodec `ML-DSA-44` host identity key (`network-pq-private-key`, `32-byte` seed) so Sentinels and Pillar sentry nodes cannot be MITM-impersonated by a CRQC.
+
+:::note libp2p gaps (proposed)
+`go-libp2p`'s Noise transport offers no ML-KEM handshake today, and libp2p has no ML-DSA key type. Use the TLS 1.3 transport for hybrid key exchange, and bind Pillar PQ keys to each session through the TLS exporter until upstream support exists. See [Proposed Resolutions §7.3](./design-gap-resolutions#73-libp2p-key-exchange-versus-authentication).
+:::

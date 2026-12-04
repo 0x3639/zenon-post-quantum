@@ -107,6 +107,12 @@ Deploy **`AuthRegistryContract`** (`0x01` embedded class address `z1qxemdeddedxa
 * **Immediate Legacy Lockout (`revokeLegacy = true`):** Once `AuthRegistryContract` executes `ReceiveBlock`, `legacyRevoked` becomes `true`. From the next Momentum onward, `accountBlockVerifier.signature` **rejects** `Ed25519` (`algID = 0x00`) on `userAddr`—even before the Phase 3 network-wide sunset!
 * **Zero-Exposure First Tx for Untouched `0x00` Accounts:** During Phase 1–2, an untouched `0x00` account (`Height = 1`) whose first block is a `UserSend` (or `UserReceive` followed immediately in the same Momentum by `RotateKey`) only exposes its `Ed25519` key for a single 10-second slot before `legacyRevoked = true` permanently locks out Shor attacks.
 
+:::caution Open design gaps (proposed resolutions)
+* **`revokeLegacy = false` is undefined.** Once a record exists, the resolution flowchart always uses the record's key, so the flag changes nothing. See [Proposed Resolutions §3](./design-gap-resolutions#revoke-legacy).
+* **The rotation is not pinned to a Momentum.** "From the next Momentum onward" does not say which state verifiers read. The exposure window is also at least two Momentums plus mempool time, not one 10-second slot. See [§4](./design-gap-resolutions#auth-snapshot).
+* **The Ed25519-authorized `RotateKey` can be raced by a CRQC.** See [§2](./design-gap-resolutions#authregistry-precedence).
+:::
+
 ---
 
 ## 4. Deterministic `BIP-39` Key Derivation (Zero New Seed Phrases)

@@ -86,5 +86,6 @@ A naive drop-in replacement of `crypto.VerifyEd25519` fails five Zenon-specific 
 | **Specification** | [`AccountBlock v2` & PK Caching](./specification/account-blocks-and-pk-caching) | `algID` wire format, `AccountStore` PK cache, and Stage-2 pre-verification |
 | **Specification** | [Dynamic Plasma Witness Pricing](./specification/dynamic-plasma-and-dos) | Exact witness Plasma formula & Momentum byte-cap enforcement |
 | **Specification** | [Consensus, Contracts & P2P](./specification/consensus-bridge-ptlc-p2p) | Pillar rotation, Narwhal BFT certs, `t-of-n` PQ Bridge, PTLC/HTLC & `ML-KEM-768` |
+| **Specification** | [Open Design Gaps (Proposed)](./specification/design-gap-resolutions) | Proposed rules for PoKoS transport, `AuthRegistry` precedence & snapshots, `revokeLegacy`, test vectors and fee impact |
 | **Migration** | [3-Phase Spork & `Ed25519-PoKoS`](./migration/spork-roadmap-and-pokos) | Activation timeline, legacy sunset rules, and STARK seed-ownership rescue |
 | **Migration** | [`go-zenon-v1` Go 1.27 Blueprint](./migration/go-zenon-v1-blueprint) | 8-stage LLM coding blueprint mapped to `L0`–`L9` packages + Bend proof laws |

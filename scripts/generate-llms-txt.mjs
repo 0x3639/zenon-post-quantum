@@ -70,6 +70,13 @@ const ORDERED_DOCS = [
       'Pillar producer rotation, 21-of-30 Narwhal & Tusk BFT certificate sizing without BLS, t-of-n ML-DSA Bridge Guardians, PTLC/HTLC rules, and libp2p X25519MLKEM768.',
   },
   {
+    relPath: 'specification/design-gap-resolutions.md',
+    slug: 'docs/specification/design-gap-resolutions',
+    title: 'Proposed Resolutions for Open Design Gaps',
+    summary:
+      'Review proposal (not adopted): PoKoS proof transport and pricing, AuthRegistry takeover race and PoKoS precedence, revokeLegacy semantics, MomentumAcknowledged-anchored AuthIndex snapshot rule, cross-client test vectors, user fee impact, and remaining scope gaps.',
+  },
+  {
     relPath: 'migration/spork-roadmap-and-pokos.md',
     slug: 'docs/migration/spork-roadmap-and-pokos',
     title: '3-Phase Spork Rollout & Ed25519-PoKoS Seed Rescue',

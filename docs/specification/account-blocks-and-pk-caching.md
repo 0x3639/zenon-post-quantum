@@ -106,6 +106,10 @@ flowchart TD
 1. **Enforce Omission Once Cached (`ErrABPublicKeyMustBeCached`):** Once an account's public key is recorded in `AuthRegistry` or `AccountStore[0x09]`, subsequent blocks **MUST** set `block.PublicKey = nil` (`len == 0`). Forbidding redundant `1,312 B` public keys prevents malicious senders from wasting Momentum byte space or malleating uncommitted witness bytes.
 2. **Rollback Safety:** Because `AccountStore[0x09]` is written inside the normal `AccountBlockTransaction` `storage.Patch`, rolling back a side-chain Momentum (`VersionedStore.Pop()`) automatically reverts `AccountStore[0x09]` if the `Height = 1` block is un-committed!
 
+:::note Snapshot rule needed
+The `AuthRegistry` lookup in this flowchart reads contract state that changes asynchronously. Verifiers need a defined anchor: the record in effect at `block.MomentumAcknowledged`, plus a staleness check against the parent Momentum. Without one, mempool admission and Momentum validation, or two clients, can disagree. See [Proposed Resolutions §4](./design-gap-resolutions#auth-snapshot).
+:::
+
 ---
 
 ## 4. Preserving Lock-Free Stage-2 Parallel Pre-Verification

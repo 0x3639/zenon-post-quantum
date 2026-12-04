@@ -26,6 +26,7 @@ const sidebars: SidebarsConfig = {
         'specification/account-blocks-and-pk-caching',
         'specification/dynamic-plasma-and-dos',
         'specification/consensus-bridge-ptlc-p2p',
+        'specification/design-gap-resolutions',
       ],
     },
     {

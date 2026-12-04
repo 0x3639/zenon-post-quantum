@@ -220,6 +220,12 @@ func VerifyMLDSA44(rawPub, msg, rawSig []byte, domainCtx string) bool {
    * `RotateKey(uint8 algId, bytes newPublicKey, bytes newKeyPopSignature, bool revokeLegacy)` (`EmbeddedSimplePlasma = 52,500` + calldata/witness plasma).
    * Register `AuthRegistryContract` in `internal/vm/supervisor/registry_all.go` gated on `SporkBitPQAccounts`.
 
+:::caution Not yet covered by Stage 5 (proposed)
+* The `AuthRegistry` also needs a height-indexed `AuthIndex` that rolls back with Momentums, and an `ErrABAuthStale` check ([Proposed Resolutions §4](../specification/design-gap-resolutions#auth-snapshot)).
+* The record needs `legacyRooted` and `recordNonce` fields ([§2](../specification/design-gap-resolutions#authregistry-precedence)).
+* No stage builds the Phase 3 `Ed25519-PoKoS` STARK verifier ([§1](../specification/design-gap-resolutions#pokos-transport)).
+:::
+
 ---
 
 ### Stage 6: Update `PreverifyAccountBlock`, `accountBlockVerifier` & `VerifyMomentum`

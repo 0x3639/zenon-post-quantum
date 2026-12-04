@@ -99,3 +99,7 @@ Recall `PlasmaPerFusionUnit = 2,100` (`1` fused QSR = `2,100` plasma; minimum ac
 :::info Determinism Rule for `GetBasePlasmaForAccountBlock`
 Notice that `GetBasePlasmaForAccountBlock(blk, mask)` (`internal/pow/plasma.go:269`) is a **pure stateless function** of `blk` and `sporkMask`—called both in mempool admission and in `verifyMomentumContent` (`internal/vm/verifier/momentum.go:419`). Because `blk.Signature[0]` always carries `algID` (`len(blk.Signature) >= 1` for user blocks) and `len(blk.PublicKey)` + `len(blk.Signature)` are right on `blk`, `WitnessPlasma(blk)` remains **100% stateless with zero DB reads**!
 :::
+
+:::note User impact and PoKoS pricing (proposed)
+With the same fused QSR, a user can keep about one third as many cached ML-DSA-44 blocks in flight as today. [Proposed Resolutions §6](./design-gap-resolutions#economics) tabulates the effect on users and proposes tying the `12,600,000` cap and the controller targets to `PostQuantumAccountsSpork`. [§1](./design-gap-resolutions#pokos-transport) proposes witness-rate pricing for `RescueWithPoKoS` proofs.
+:::
