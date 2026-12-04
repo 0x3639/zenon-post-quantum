@@ -65,6 +65,14 @@ const config: Config = {
       disableSwitch: false,
       respectPrefersColorScheme: true,
     },
+    announcementBar: {
+      id: 'zenon_phase_2_unified',
+      content:
+        '⚡ <strong>Unified into Zenon Phase 2:</strong> This Post-Quantum specification (with all 10 PQ-01..10 consensus &amp; pure-hash STARK fixes) is now unified at <a target="_blank" rel="noopener noreferrer" href="https://0x3639.com/zenon-phase-2/"><strong>0x3639.com/zenon-phase-2</strong></a> →',
+      backgroundColor: '#101b17',
+      textColor: '#d9fbee',
+      isCloseable: false,
+    },
     navbar: {
       title: 'zenon-post-quantum',
       logo: {
