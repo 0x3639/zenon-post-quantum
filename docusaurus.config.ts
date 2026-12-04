@@ -2,7 +2,7 @@ import {themes as prismThemes} from 'prism-react-renderer';
 import type {Config} from '@docusaurus/types';
 import type * as Preset from '@docusaurus/preset-classic';
 
-const siteUrl = process.env.DOCUSAURUS_URL ?? 'https://0x3639.github.io';
+const siteUrl = process.env.DOCUSAURUS_URL ?? 'https://0x3639.com';
 const baseUrl = process.env.DOCUSAURUS_BASE_URL ?? '/zenon-post-quantum/';
 
 const config: Config = {

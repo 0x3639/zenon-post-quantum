@@ -8,7 +8,7 @@ const docsDir = path.join(rootDir, 'docs');
 const staticDir = path.join(rootDir, 'static');
 const rawDocsOutDir = path.join(staticDir, 'raw');
 
-const SITE_URL = process.env.DOCUSAURUS_URL ?? 'https://0x3639.github.io';
+const SITE_URL = process.env.DOCUSAURUS_URL ?? 'https://0x3639.com';
 const BASE_URL = (process.env.DOCUSAURUS_BASE_URL ?? '/zenon-post-quantum/').replace(/\/?$/, '/');
 const FULL_BASE = `${SITE_URL}${BASE_URL}`;
 

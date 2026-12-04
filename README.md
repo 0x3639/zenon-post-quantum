@@ -4,6 +4,8 @@
 
 Built with **Docusaurus 3.10** using the **Syrius (`syrius.zenon.foo`)** design language, and structured natively for both **human engineers and AI coding agents (`llms.txt` / `llms-full.txt`)**.
 
+- **Live Documentation Portal:** [https://0x3639.com/zenon-post-quantum/](https://0x3639.com/zenon-post-quantum/)
+
 ## LLM & Coding Agent Ingestion
 
 - **Single-File Full Specification & Go 1.26 Blueprint:** [`static/llms-full.txt`](./static/llms-full.txt) (deployed at `/zenon-post-quantum/llms-full.txt`)

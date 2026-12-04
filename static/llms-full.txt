@@ -3,7 +3,7 @@
 > Single-file post-quantum cryptography specification and AI coding agent implementation blueprint for the Zenon Network of Momentum (`go-zenon-v1`, `zenon-rs`, `syrius`).
 
 ================================================================================
-FILE: docs/intro.md | URL: https://0x3639.github.io/zenon-post-quantum/docs/intro
+FILE: docs/intro.md | URL: https://0x3639.com/zenon-post-quantum/docs/intro
 ================================================================================
 
 # Post-Quantum Zenon (`zenon-post-quantum`)
@@ -91,7 +91,7 @@ A naive drop-in replacement of `crypto.VerifyEd25519` fails five Zenon-specific 
 | **Migration** | [`go-zenon-v1` Go 1.26 Blueprint](./migration/go-zenon-v1-blueprint) | 8-stage LLM coding blueprint mapped to `L0`–`L9` packages + Bend proof laws |
 
 ================================================================================
-FILE: docs/landscape/quantum-threat-model.md | URL: https://0x3639.github.io/zenon-post-quantum/docs/landscape/quantum-threat-model
+FILE: docs/landscape/quantum-threat-model.md | URL: https://0x3639.com/zenon-post-quantum/docs/landscape/quantum-threat-model
 ================================================================================
 
 # Quantum Threat Model on Zenon (`NoM`)
@@ -181,7 +181,7 @@ How secure is a **152-bit truncated `SHA3-256` digest** against a quantum preima
 Even before a CRQC exists, state-level adversaries can record encrypted P2P TCP streams between Pillar validators and Sentinel nodes (`internal/p2p/libp2p/server.go:26`, `Noise_XX_25519_ChaChaPoly_SHA256`, and legacy DevP2P `RLPx` `secp256k1` ECIES) to retroactively deanonymize transaction originators or map Pillar validator topologies. Upgrading `go-libp2p` stream negotiation to **hybrid `X25519 + ML-KEM-768`** closes HNDL immediately with ~1.1 KB of handshake overhead per TCP connection.
 
 ================================================================================
-FILE: docs/landscape/bitcoin-and-solana.md | URL: https://0x3639.github.io/zenon-post-quantum/docs/landscape/bitcoin-and-solana
+FILE: docs/landscape/bitcoin-and-solana.md | URL: https://0x3639.com/zenon-post-quantum/docs/landscape/bitcoin-and-solana
 ================================================================================
 
 # Industry Survey: Bitcoin, Solana & Peer L1s
@@ -260,7 +260,7 @@ To avoid forcing hundreds of millions of wallet users to generate new seed phras
 | **Dormant Account Rescue** | Solana `Ed25519-PoKoS`; Bitcoin `BIP-361` Phase C | **Adopt `Ed25519-PoKoS`** over Zenon's exact `BIP-39` → `SLIP-0010` (`m/44'/73404'/i'`) derivation circuit in Phase 3 |
 
 ================================================================================
-FILE: docs/landscape/signature-schemes.md | URL: https://0x3639.github.io/zenon-post-quantum/docs/landscape/signature-schemes
+FILE: docs/landscape/signature-schemes.md | URL: https://0x3639.com/zenon-post-quantum/docs/landscape/signature-schemes
 ================================================================================
 
 # Post-Quantum Signature Evaluation for Zenon
@@ -338,7 +338,7 @@ Account-Chain Public-Key Caching alone saves **`166 GB/year`** of Pebble v2 disk
 :::
 
 ================================================================================
-FILE: docs/specification/addresses-and-key-derivation.md | URL: https://0x3639.github.io/zenon-post-quantum/docs/specification/addresses-and-key-derivation
+FILE: docs/specification/addresses-and-key-derivation.md | URL: https://0x3639.com/zenon-post-quantum/docs/specification/addresses-and-key-derivation
 ================================================================================
 
 # `0x02` Addresses, `AuthRegistry` & Wallet KDF
@@ -469,7 +469,7 @@ Because all three post-quantum tiers derive deterministically from the exact sam
 :::
 
 ================================================================================
-FILE: docs/specification/account-blocks-and-pk-caching.md | URL: https://0x3639.github.io/zenon-post-quantum/docs/specification/account-blocks-and-pk-caching
+FILE: docs/specification/account-blocks-and-pk-caching.md | URL: https://0x3639.com/zenon-post-quantum/docs/specification/account-blocks-and-pk-caching
 ================================================================================
 
 # `AccountBlock v2`, Witness Envelope & Public-Key Caching
@@ -602,7 +602,7 @@ if blk.ComputeHash() != blk.Hash || len(blk.PublicKey) > 32 || len(blk.Signature
 When `AccountBlockVersion == 2` is active, update the upper-bound sanity guard from `32` / `64` to `crypto.MaxValidPubKeyWireLen(blk.Version)` (`1,345 B`) and `crypto.MaxValidSigWireLen(blk.Version)` (`7,857 B`)—and mark **any** `ErrABSignatureInvalid` / `ErrABPublicKeyMustBeCached` failure inside a `DetailedMomentum` body as `UncommittedBodyError` whenever `blk.Header() == m.Content[i]`! That preserves `go-zenon-v1`'s exact P4-04 peer-quarantine immunity under post-quantum witnesses.
 
 ================================================================================
-FILE: docs/specification/dynamic-plasma-and-dos.md | URL: https://0x3639.github.io/zenon-post-quantum/docs/specification/dynamic-plasma-and-dos
+FILE: docs/specification/dynamic-plasma-and-dos.md | URL: https://0x3639.com/zenon-post-quantum/docs/specification/dynamic-plasma-and-dos
 ================================================================================
 
 # Dynamic Plasma Witness Pricing & DoS Hardening
@@ -701,7 +701,7 @@ Notice that `GetBasePlasmaForAccountBlock(blk, mask)` (`internal/pow/plasma.go:2
 :::
 
 ================================================================================
-FILE: docs/specification/consensus-bridge-ptlc-p2p.md | URL: https://0x3639.github.io/zenon-post-quantum/docs/specification/consensus-bridge-ptlc-p2p
+FILE: docs/specification/consensus-bridge-ptlc-p2p.md | URL: https://0x3639.com/zenon-post-quantum/docs/specification/consensus-bridge-ptlc-p2p
 ================================================================================
 
 # Consensus, Embedded Contracts & P2P Hardening
@@ -791,7 +791,7 @@ In `internal/p2p/libp2p/server.go:26, 65-95` and `internal/p2p/legacy/rlpx.go`:
    `NodeIDFromPeerID` (`server.go:75`) currently enforces `pub.Type() == lp2pcrypto.Secp256k1` to map onto legacy 64-byte `p2p.NodeID`. Decouple internal peer tracking (`peer.ID` multihash string) from 64-byte uncompressed `secp256k1` coordinates, and register a multicodec `ML-DSA-44` host identity key (`network-pq-private-key`, `32-byte` seed) so Sentinels and Pillar sentry nodes cannot be MITM-impersonated by a CRQC.
 
 ================================================================================
-FILE: docs/migration/spork-roadmap-and-pokos.md | URL: https://0x3639.github.io/zenon-post-quantum/docs/migration/spork-roadmap-and-pokos
+FILE: docs/migration/spork-roadmap-and-pokos.md | URL: https://0x3639.com/zenon-post-quantum/docs/migration/spork-roadmap-and-pokos
 ================================================================================
 
 # 3-Phase Spork Rollout & `Ed25519-PoKoS` Seed Rescue
@@ -880,7 +880,7 @@ Step 4 (Zenon):     addr20   = 0x00 || FIPS202_SHA3_256(pubKey_A)[0:19]
 :::
 
 ================================================================================
-FILE: docs/migration/go-zenon-v1-blueprint.md | URL: https://0x3639.github.io/zenon-post-quantum/docs/migration/go-zenon-v1-blueprint
+FILE: docs/migration/go-zenon-v1-blueprint.md | URL: https://0x3639.com/zenon-post-quantum/docs/migration/go-zenon-v1-blueprint
 ================================================================================
 
 # `go-zenon-v1` LLM Implementation Blueprint (`Go 1.26`)
