@@ -8,15 +8,15 @@ Built with **Docusaurus 3.10** using the **Syrius (`syrius.zenon.foo`)** design 
 
 ## LLM & Coding Agent Ingestion
 
-- **Single-File Full Specification & Go 1.26 Blueprint:** [`static/llms-full.txt`](./static/llms-full.txt) (deployed at `/zenon-post-quantum/llms-full.txt`)
+- **Single-File Full Specification & Go 1.27 Blueprint:** [`static/llms-full.txt`](./static/llms-full.txt) (deployed at `/zenon-post-quantum/llms-full.txt`)
 - **Structured Agent Index:** [`static/llms.txt`](./static/llms.txt) (deployed at `/zenon-post-quantum/llms.txt`)
 - **Raw Markdown Pages:** [`docs/`](./docs/) and [`static/raw/`](./static/raw/)
 
 ## Highlights
 
 - **Algorithm-Agile 3-Tier Signature Stack (`AccountBlock v2`):**
-  - **`0x01` `ML-DSA-44` (NIST FIPS 204):** Primary default for user accounts and Pillar `Momentum` producers—natively supported in **Go 1.26's standard library (`crypto/mldsa`)** with deterministic 32-byte BIP-39/SLIP-0010 seeds and zero CGo dependencies.
-  - **`0x02` `FN-DSA-512` / Falcon-512 (NIST FIPS 206):** Compact (`666 B` signature) high-throughput option with pure-integer NTT verification (`mod 12289`), ideal for high-frequency accounts and 21-of-30 Narwhal & Tusk BFT quorum certificates (`~14 KB`).
+  - **`0x01` `ML-DSA-44` (NIST FIPS 204):** Primary default for user accounts and Pillar `Momentum` producers—natively supported in **Go 1.27's standard library (`crypto/mldsa`, added August 2026; not in Go 1.26)** with deterministic 32-byte BIP-39/SLIP-0010 seeds and zero CGo dependencies.
+  - **`0x02` `FN-DSA-512` / Falcon-512 (NIST FIPS 206, draft — not yet final):** Compact (`666 B` signature) high-throughput option with pure-integer NTT verification (`mod 12289`), ideal for high-frequency accounts and 21-of-30 Narwhal & Tusk BFT quorum certificates (`~14 KB`).
   - **`0x03` `SLH-DSA-SHAKE-128s` (NIST FIPS 205):** Stateless hash-only fallback built purely on Keccak/SHAKE256 (zero lattice assumptions) for `SporkAddress`, `BridgeAdministrator`, and cold vaults.
 - **Dual-Ledger Structural Optimizations:**
   - **Zero-Hash-Break Witness Separation:** `AccountBlock.ComputeHash()` (`306 B`) and `Momentum.ComputeHash()` (`160/176 B`) already exclude `PublicKey` and `Signature`.

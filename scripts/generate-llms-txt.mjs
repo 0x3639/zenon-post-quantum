@@ -32,14 +32,14 @@ const ORDERED_DOCS = [
     slug: 'docs/landscape/bitcoin-and-solana',
     title: 'Industry Survey: Bitcoin, Solana & Peer L1s',
     summary:
-      'Analysis of Bitcoin BIP-360 (P2MR) & BIP-361, Solana Transaction v1 (4 KiB), Falcon/ML-DSA, Quantumglow & Ed25519-PoKoS, plus Algorand, Sui, Aptos, and Ethereum.',
+      'Analysis of Bitcoin BIP-360 (P2MR) & BIP-361, the Solana Falcon roadmap & Quantumglow proposal, EdDSA seed-knowledge proofs (Ed25519-PoKoS), plus Algorand, Sui, Aptos, and Ethereum.',
   },
   {
     relPath: 'landscape/signature-schemes.md',
     slug: 'docs/landscape/signature-schemes',
     title: 'Post-Quantum Signature Evaluation',
     summary:
-      'Byte-exact benchmark comparison of ML-DSA-44/65 (FIPS 204), FN-DSA-512/1024 (FIPS 206), SLH-DSA-SHAKE-128s (FIPS 205), and stateful XMSS/Winternitz against Zenon 10s Momentum limits.',
+      'Byte-exact benchmark comparison of ML-DSA-44/65 (FIPS 204), FN-DSA-512/1024 (FIPS 206 draft), SLH-DSA-SHAKE-128s (FIPS 205), and stateful XMSS/Winternitz against Zenon 10s Momentum limits.',
   },
   {
     relPath: 'specification/addresses-and-key-derivation.md',
@@ -79,9 +79,9 @@ const ORDERED_DOCS = [
   {
     relPath: 'migration/go-zenon-v1-blueprint.md',
     slug: 'docs/migration/go-zenon-v1-blueprint',
-    title: 'go-zenon-v1 LLM Implementation Blueprint (Go 1.26)',
+    title: 'go-zenon-v1 LLM Implementation Blueprint (Go 1.27)',
     summary:
-      '8-stage, file-by-file AI coding agent refactoring blueprint mapped to go-zenon-v1 L0-L9 packages, zenon-rs crates, and syrius Dart wallet with Go 1.26 crypto/mldsa & crypto/mlkem code and Bend laws.',
+      '8-stage, file-by-file AI coding agent refactoring blueprint mapped to go-zenon-v1 L0-L9 packages, zenon-rs crates, and syrius Dart wallet with Go 1.27 crypto/mldsa & crypto/mlkem code and Bend laws.',
   },
 ];
 
@@ -94,11 +94,11 @@ fs.mkdirSync(rawDocsOutDir, {recursive: true});
 const llmsLines = [
   '# zenon-post-quantum',
   '',
-  '> Post-Quantum Cryptography Architecture, Cross-Chain Research Survey (Bitcoin BIP-360/361, Solana Transaction v1 / Falcon / ML-DSA / Quantumglow / Ed25519-PoKoS, Algorand, Sui/Aptos), Formal Wire & State Specification, and File-by-File Go 1.26 (`go-zenon-v1`), Rust (`zenon-rs`), and Wallet (`syrius`) Implementation Blueprint for the Zenon Network of Momentum.',
+  '> Post-Quantum Cryptography Architecture, Cross-Chain Research Survey (Bitcoin BIP-360/361, Solana Falcon / Quantumglow, Ed25519-PoKoS, Algorand, Sui/Aptos), Formal Wire & State Specification, and File-by-File Go 1.27 (`go-zenon-v1`), Rust (`zenon-rs`), and Wallet (`syrius`) Implementation Blueprint for the Zenon Network of Momentum.',
   '',
   '## Single-File Complete Corpus (Recommended for LLMs & Coding Agents)',
   '',
-  `- [Complete Specification & Blueprint (llms-full.txt)](${FULL_BASE}llms-full.txt): Single concatenated Markdown corpus containing every threat audit, byte-level wire layout, Dynamic Plasma formula, Spork transition rule, and Go 1.26 code blueprint.`,
+  `- [Complete Specification & Blueprint (llms-full.txt)](${FULL_BASE}llms-full.txt): Single concatenated Markdown corpus containing every threat audit, byte-level wire layout, Dynamic Plasma formula, Spork transition rule, and Go 1.27 code blueprint.`,
   '',
   '## Documentation & Specifications',
   '',

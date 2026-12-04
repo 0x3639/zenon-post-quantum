@@ -31,16 +31,16 @@ In `internal/consensus/engine/legacy_dpos.go:274-306` and `internal/vm/verifier/
 :::tip Why Zenon Should NOT Use BLS12-381 or Complex STARK Vote Aggregation
 Classical Narwhal/HotStuff implementations use `BLS12-381` aggregate signatures, which are **completely broken by Shor's algorithm**. Meanwhile, Ethereum's Lean Consensus needs heavy STARK-aggregated XMSS proofs only because Ethereum has ~1,000,000 validators per epoch.
 
-Zenon elects **`NodeCount = 30` Pillars per tick (`2f+1 = 21` signers)** (`internal/common/params.go:280`)!
+Zenon elects **`NodeCount = 30` Pillars per tick** (`internal/common/params.go:280`). With `n = 30`, `f = ⌊(n − 1)/3⌋ = 9`, so a quorum is **`n − f = 21` signers** (> 2/3; the textbook `2f+1` equals `n − f` only when `n = 3f + 1`). The `Certificate` is stake-weighted (`seam.go:202`), so the worst case is all `30` signatures: `4 + 30 × 666 = 19,984 B` (`FN-DSA-512`) or `4 + 30 × 2,420 = 72,604 B` (`ML-DSA-44`).
 :::
 
 With `NodeCount = 30`, a simple **concatenated multi-signature + 32-bit signer bitmask** (storing Pillar producing public keys in `ElectionData` so certificates omit public keys) is tiny and verifies in under `1 ms` across 8 cores:
 
 | BFT Certificate Scheme (`21` of `30` Pillars) | Certificate `Signature` Size | Parallel Verify Latency (8 Cores) | Pairing / Lattice Assumptions |
 |---|---:|---:|---|
-| **`FN-DSA-512` (`algID = 0x02`)** | **`4 B bitmap + 21 × 666 B = 13,990 B (~13.7 KiB)`** | **`~0.10 ms`** | NTRU Lattice (FIPS 206) |
-| **`ML-DSA-44` (`algID = 0x01`)** | **`4 B bitmap + 21 × 2,420 B = 50,824 B (~49.6 KiB)`** | **`~0.14 ms`** | Module-LWE (FIPS 204, Go 1.26 stdlib) |
-| Epoch-Bound `XMSS-SHAKE_14_256` (`2^14` sigs/day) | `4 B bitmap + 21 × 2,692 B = 56,536 B (~55.2 KiB)` | `~1.10 ms` | **Pure SHAKE256 (Zero Lattice!)** |
+| **`FN-DSA-512` (`algID = 0x02`)** | **`4 B bitmap + 21 × 666 B = 13,990 B (~13.7 KiB)`** | **`~0.10 ms`** | NTRU Lattice (FIPS 206 draft) |
+| **`ML-DSA-44` (`algID = 0x01`)** | **`4 B bitmap + 21 × 2,420 B = 50,824 B (~49.6 KiB)`** | **`~0.14 ms`** | Module-LWE (FIPS 204, Go 1.27+ stdlib) |
+| Epoch-Bound `XMSS-SHAKE_14_256` (`2^14` sigs/day) | `4 B bitmap + 21 × 2,628 B = 55,192 B (~53.9 KiB)` | `~1.10 ms` | **Pure SHAKE256 (Zero Lattice!)** |
 
 ---
 

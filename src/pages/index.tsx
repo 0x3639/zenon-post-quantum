@@ -22,7 +22,7 @@ const CARDS: DocCard[] = [
   {
     index: '02 · SURVEY',
     title: 'Bitcoin, Solana & Peer L1 Survey',
-    desc: 'Deep dive into Bitcoin BIP-360 (P2MR) & BIP-361, Solana Transaction v1 (4 KiB), Falcon/ML-DSA, Quantumglow & Ed25519-PoKoS, plus Algorand, Sui, and Aptos.',
+    desc: 'Deep dive into Bitcoin BIP-360 (P2MR) & BIP-361, the Solana Falcon roadmap & Quantumglow proposal, EdDSA seed-knowledge proofs (Ed25519-PoKoS), plus Algorand, Sui, and Aptos.',
     to: '/docs/landscape/bitcoin-and-solana',
     cta: 'Compare ecosystems →',
   },
@@ -49,8 +49,8 @@ const CARDS: DocCard[] = [
   },
   {
     index: '06 · BLUEPRINT',
-    title: '3-Phase Spork, PoKoS & Go 1.26 Code',
-    desc: 'Zero-CGo Go 1.26 crypto/mldsa & crypto/mlkem implementation guide for go-zenon-v1, Narwhal & Tusk BFT sizing, and STARK-based Ed25519-PoKoS seed rescue.',
+    title: '3-Phase Spork, PoKoS & Go 1.27 Code',
+    desc: 'Zero-CGo Go 1.27 crypto/mldsa & crypto/mlkem implementation guide for go-zenon-v1, Narwhal & Tusk BFT sizing, and STARK-based Ed25519-PoKoS seed rescue.',
     to: '/docs/migration/go-zenon-v1-blueprint',
     cta: 'View Go blueprint →',
   },
@@ -67,7 +67,7 @@ const WITNESS_BARS = [
   },
   {
     name: 'FN-DSA-512 (algID 0x02)',
-    meta: 'FIPS 206 · Falcon NTRU Lattice',
+    meta: 'FIPS 206 (draft) · Falcon NTRU Lattice',
     sigPct: '8.44%',
     pkPct: '11.37%',
     firstTx: '1,563 B 1st tx',
@@ -75,7 +75,7 @@ const WITNESS_BARS = [
   },
   {
     name: 'ML-DSA-44 (algID 0x01)',
-    meta: 'FIPS 204 · Go 1.26 crypto/mldsa',
+    meta: 'FIPS 204 · Go 1.27 crypto/mldsa',
     sigPct: '30.68%',
     pkPct: '16.63%',
     firstTx: '3,732 B 1st tx',
@@ -113,7 +113,7 @@ export default function Home(): ReactNode {
               FIPS 204 · 205 · 206 AGILE
             </span>
             <span className="znn-chip znn-chip-wait">
-              GO 1.26 STDLIB · ZERO CGO
+              GO 1.27 STDLIB · ZERO CGO
             </span>
             <span className="znn-chip znn-chip-pink">
               PK-CACHED ACCOUNT CHAINS · ED25519-POKOS
@@ -134,7 +134,7 @@ export default function Home(): ReactNode {
                 <code>secp256k1</code> to an algorithm-agile post-quantum stack
                 (<code>ML-DSA-44</code>, <code>FN-DSA-512</code>, and{' '}
                 <code>SLH-DSA-SHAKE-128s</code>)—exploiting dual-ledger witness
-                separation, per-account public-key caching, and native Go 1.26{' '}
+                separation, per-account public-key caching, and native Go 1.27{' '}
                 <code>crypto/mldsa</code>.
               </p>
               <div className={styles.heroActions}>
@@ -144,7 +144,7 @@ export default function Home(): ReactNode {
                 <Link
                   className={styles.btnSecondary}
                   to="/docs/migration/go-zenon-v1-blueprint">
-                  LLM Go 1.26 Blueprint
+                  LLM Go 1.27 Blueprint
                 </Link>
                 <Link
                   className={styles.btnSecondary}
@@ -156,7 +156,7 @@ export default function Home(): ReactNode {
 
             <div className={styles.termCard}>
               <div className={styles.termHd}>
-                <span>ACCOUNTBLOCK V2 · GO 1.26 STDLIB</span>
+                <span>ACCOUNTBLOCK V2 · GO 1.27 STDLIB</span>
                 <span>CRYPTO/MLDSA</span>
               </div>
               <pre className={styles.termBody}>
@@ -173,7 +173,7 @@ export default function Home(): ReactNode {
                     // AccountBlock.ComputeHash() stays fixed 306B SHA3-256
                   </span>
                   {'\n'}
-                  sig, _ := sk.Sign(nil, blk.Hash[:], mldsa.Deterministic()){'\n'}
+                  sig, _ := sk.SignDeterministic(blk.Hash[:], &amp;mldsa.Options&#123;Context: "zenon-ab:v2"&#125;){'\n'}
                   blk.Signature = append([]byte&#123;AlgMLDSA44&#125;, sig...){' '}
                   <span className={styles.termComment}>// 2,421B</span>
                 </code>
@@ -312,16 +312,16 @@ export default function Home(): ReactNode {
               <tr>
                 <td>Solana</td>
                 <td>
-                  <code>Transaction v1</code> expands packet cap 1,232 B →
-                  4,096 B; Winternitz cold vaults
+                  Falcon-512 named primary PQ signature (Apr 2026 roadmap,
+                  SIMD-0416 syscall); Winternitz cold vaults
                 </td>
                 <td>
-                  <code>Quantumglow</code> hash consensus +{' '}
-                  <code>Ed25519-PoKoS</code> seed proofs (18.5k TPS testnet)
+                  <code>Quantumglow</code> hash consensus (research proposal) +
+                  EdDSA seed-knowledge proofs (Mysten Labs research)
                 </td>
                 <td>
                   <span className="znn-chip znn-chip-wait">
-                    FN-DSA-512 · ML-DSA-44 · XMSS
+                    FN-DSA-512 · XMSS (proposed)
                   </span>
                 </td>
               </tr>

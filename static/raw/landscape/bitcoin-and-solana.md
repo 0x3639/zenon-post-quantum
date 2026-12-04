@@ -9,8 +9,8 @@ sidebar_position: 2
 
 > **TL;DR:** Across 2025–2026, major Layer-1 ecosystems split into two camps based on their blockspace and consensus constraints:
 > - **Bitcoin (`BIP-360` & `BIP-361`)** prioritizes ultra-conservative assumptions—stripping exposed Schnorr public keys first (`P2MR`) and favoring stateless/stateful hash-based signatures (`SLH-DSA` / Winternitz) despite painful `4 MWU` block-weight pressure.
-> - **Solana (`Transaction v1`, `FN-DSA-512` / `ML-DSA`, `Quantumglow`, `Ed25519-PoKoS`)** expanded packet limits (`1,232 B → 4,096 B`), adopted compact lattice signatures for 18,500+ TPS user throughput, moved consensus off `BLS12-381` to hash trees, and pioneered zero-knowledge BIP-39 seed migration (`Ed25519-PoKoS`).
-> - **Zenon** can combine the best of both worlds: Solana-style `Ed25519-PoKoS` seed continuity + Sui/Aptos-style in-place key rotation + `ML-DSA-44`/`FN-DSA-512` throughput + Bitcoin/Ethereum-style `SLH-DSA` hash-only vaults.
+> - **Solana (Falcon roadmap, `Quantumglow` proposal, EdDSA seed proofs)** named `FN-DSA-512` (Falcon-512) its primary post-quantum signature in an April 2026 roadmap (Solana Foundation, Anza, Jump/Firedancer; `SIMD-0416` Falcon verification syscall), published `Quantumglow` as a *research proposal* for hash-based (`Ax` / XMSS-style) Alpenglow consensus, and—like every RFC 8032 chain—can use zero-knowledge proofs of seed knowledge (Mysten Labs research) to migrate dormant accounts. None of these is activated on mainnet as of late 2026.
+> - **Zenon** can combine the best of both worlds: EdDSA seed-proof (`Ed25519-PoKoS`) continuity + Sui/Aptos-style in-place key rotation + `ML-DSA-44`/`FN-DSA-512` throughput + Bitcoin/Ethereum-style `SLH-DSA` hash-only vaults.
 
 ---
 
@@ -40,18 +40,18 @@ Authored by Jameson Lopp and collaborators, **BIP-361** confronts the economic c
 
 ## 2. Solana: High-Throughput Lattice PQC, `Quantumglow` & `Ed25519-PoKoS`
 
-Unlike Bitcoin, Solana optimizes for sub-second slots (`400 ms`) and tens of thousands of TPS, where every account address *is* a raw 32-byte `Ed25519` public key (meaning **100% of Solana accounts have exposed public keys**!). Core teams at **Anza** (Agave), **Jump Crypto** (Firedancer), and **Blueshift** executed an aggressive 2025–2027 engineering roadmap:
+Unlike Bitcoin, Solana optimizes for sub-second slots (`400 ms`) and tens of thousands of TPS, where every account address *is* a raw 32-byte `Ed25519` public key (meaning **100% of Solana accounts have exposed public keys**!). In April 2026 the Solana Foundation, **Anza** (Agave), and **Jump Crypto** (Firedancer) published a phased roadmap (research and testing → PQ signatures for new wallets once the threat is credible → full migration), while ecosystem teams such as **Blueshift** ship opt-in tooling today. Status as of late 2026:
 
-### Expanding the Wire (`Transaction v1`: `1,232 B → 4,096 B`)
-Solana's legacy transaction format was hard-capped at `1,232 bytes` (single IPv6 UDP MTU). Because even the smallest NIST PQ scheme (`FN-DSA-512`: `897 B` PK + `666 B` sig = `1,563 B`) overflows `1,232 bytes`, Solana introduced **Transaction v1**, raising maximum transaction payload capacity to **`4,096 bytes`** alongside dedicated `Keccak-p[1600]` / lattice verification syscalls. In October 2026, Solana PQ test clusters demonstrated **18,500 TPS** end-to-end.
+### Expanding the Wire (Transaction Size)
+Solana's legacy transaction format is hard-capped at `1,232 bytes` (single IPv6 UDP MTU). Because even the smallest NIST PQ scheme (`FN-DSA-512`: `897 B` PK + `666 B` sig = `1,563 B`) overflows `1,232 bytes`, PQ user transactions need a larger transaction format. Proposals to raise the limit (such as a `4 KiB` "Transaction v1" format) have been discussed, but no activated limit or official PQ throughput benchmark could be confirmed as of late 2026. The concrete near-term step is **`SIMD-0416`**, a Falcon signature-verification syscall that lets programs verify Falcon without a network-wide signature change.
 
 ### Solana's Three Cryptographic Layers
 1. **Cold Custody Today (`Winternitz Vaults`):** Blueshift deployed on-chain hash-based Winternitz one-time signature vaults (`~896 B` witness, zero lattice assumptions) so treasuries and whales can lock SOL behind SHA-256/Keccak commitments immediately, rotating to a fresh vault address on spend.
-2. **Retail Accounts (`FN-DSA-512` & `ML-DSA-44`):** Both Anza and Firedancer converged on **`FN-DSA-512` (Falcon-512)** for high-frequency user transactions due to its `666-byte` signature footprint, paired with **`ML-DSA-44`** (FIPS 204) in standardized ecosystem wallets.
-3. **Validator Consensus (`Quantumglow`):** Solana's Alpenglow consensus relied on `BLS12-381` aggregate signatures across ~1,500 validators. Because post-quantum lattice schemes lack sub-kilobyte non-interactive aggregation at 1,500-signer scale, **Quantumglow** replaces BLS aggregation with tailored **hash-based Merkle signatures (`Ax` / XMSS-style epoch trees)** bounded to validator epochs.
+2. **Retail Accounts (`FN-DSA-512`):** The April 2026 roadmap names **`FN-DSA-512` (Falcon-512)** as Solana's primary post-quantum signature scheme, chosen for its `666-byte` signature footprint; both Agave and Firedancer have initial Falcon implementations, and `SIMD-0416` proposes a Falcon verification syscall.
+3. **Validator Consensus (`Quantumglow`, research proposal):** Solana's Alpenglow consensus relies on `BLS12-381` aggregate signatures across ~1,500 validators. Because post-quantum lattice schemes lack sub-kilobyte non-interactive aggregation at 1,500-signer scale, Anza's **Quantumglow** proposal (incorporated in the Alpenglow white paper v1.2) would replace BLS aggregation with a tailored **hash-based scheme (`Ax`, "Alpenglow XMSS")** bounded to validator epochs. It is research with no committed deployment timeline.
 
 ### `Ed25519-PoKoS` (Zero-Knowledge Proof of Knowledge of Seed)
-To avoid forcing hundreds of millions of wallet users to generate new seed phrases or manually migrate before a hard deadline, Anza introduced **`Ed25519-PoKoS`** (building on Mysten Labs' ZK-seed research):
+The underlying idea comes from Mysten Labs research (Baldimtsi, Chalkias, Roy & Sedaghat, *Post-Quantum Readiness in EdDSA Chains*, IACR ePrint 2025/1368) and applies to Solana, Sui, Near and any chain that derives keys per RFC 8032; this specification calls the resulting mechanism **`Ed25519-PoKoS`**. It avoids forcing hundreds of millions of wallet users to generate new seed phrases or manually migrate before a hard deadline:
 * Standard wallets derive `sk_ed25519 = HMAC-SHA512(seed)` (`SLIP-0010` / `BIP-39`).
 * Even **after** a quantum computer breaks `Ed25519` (recovering the scalar `s` from the public point `A = [s]B`), the quantum computer **cannot invert `SHA-512`** to find the 32-byte pre-hash seed!
 * A rightful owner generates a post-quantum **STARK proof** demonstrating knowledge of a 32-byte `seed` that hashes via `SHA-512` to `s` such that `[s]B = A`, binding a new post-quantum public key to the account **without ever revealing `seed` or signing with `Ed25519`**.
@@ -60,12 +60,12 @@ To avoid forcing hundreds of millions of wallet users to generate new seed phras
 
 ## 3. Peer L1 Benchmarks: Algorand, Sui, Aptos & Ethereum
 
-| Ecosystem | Live / Approved Upgrades | Key Architectural Takeaway for Zenon |
+| Ecosystem | Live, Approved or Proposed Upgrades (status late 2026) | Key Architectural Takeaway for Zenon |
 |---|---|---|
 | **Algorand** | `Falcon-1024` State Proofs + native AVM `falcon_verify` & `Falcon-1024` accounts (`v4.3`–`v5.0`) + Trezor Safe 5 PoC | Proves **Falcon integer NTT verification** runs deterministically and safely in production L1 consensus. |
-| **Sui** | Native **`ML-DSA-65`** (FIPS 204) accounts + **`SLH-DSA-SHA2-128s`** Move vaults + **Address Aliases** | Maps `ML-DSA` keys directly to **32-byte BIP-39 seeds** and uses on-chain **Address Aliases** so users keep their existing address. |
-| **Aptos** | **`AIP-137`** (`SLH-DSA-SHA2-128s`) + **`AIP-55`** Hybrid `MultiKey` (`Ed25519 + PQ`) | Decouples `AccountAddress` from `AuthenticationKey` in account state—allowing **zero-transfer in-place key rotation**. |
-| **Ethereum** | `EIP-8051` (`ML-DSA` precompile), `EIP-8052` (`Falcon` precompile), `EIP-7702`/`8141` AA + Lean Consensus (STARK-aggregated XMSS) | Uses smart-account verification abstraction for EOAs; only needs heavy STARK signature aggregation because Ethereum has ~1,000,000 validators (vs. Zenon's 30 Pillars). |
+| **Sui** | *Planned:* native **`ML-DSA-65`** (FIPS 204) accounts (testnet targeted end-2026, mainnet 2027) + **`SLH-DSA-SHA2-128s`** Move vaults + **Address Aliases** | Maps `ML-DSA` keys directly to **32-byte BIP-39 seeds** and uses on-chain **Address Aliases** so users keep their existing address. |
+| **Aptos** | **`AIP-137`** (`SLH-DSA-SHA2-128s`; accepted, devnet-only as of October 2026) + **`AIP-55`** Hybrid `MultiKey` (`Ed25519 + PQ`) | Decouples `AccountAddress` from `AuthenticationKey` in account state—allowing **zero-transfer in-place key rotation**. |
+| **Ethereum** | `EIP-8051` (`ML-DSA` precompile, draft), `EIP-8052` (`Falcon` precompile, draft), `EIP-7702`/`8141` AA + Lean Consensus (STARK-aggregated XMSS) | Uses smart-account verification abstraction for EOAs; only needs heavy STARK signature aggregation because Ethereum has ~1,000,000 validators (vs. Zenon's 30 Pillars). |
 
 ---
 
@@ -73,9 +73,9 @@ To avoid forcing hundreds of millions of wallet users to generate new seed phras
 
 | Design Question | Bitcoin / Solana / Peer Pattern | Optimal Choice for Zenon (`NoM`) |
 |---|---|---|
-| **Primary User Signature** | Solana: `FN-DSA-512` + `ML-DSA-44`; Sui: `ML-DSA-65` | **`ML-DSA-44` (`0x01`)** immediately (Go 1.26 stdlib `crypto/mldsa`, zero CGo) + **`FN-DSA-512` (`0x02`)** once FIPS 206 finalizes |
+| **Primary User Signature** | Solana: `FN-DSA-512` (roadmap); Sui: `ML-DSA-65` (planned) | **`ML-DSA-44` (`0x01`)** immediately (Go 1.27+ stdlib `crypto/mldsa`, zero CGo) + **`FN-DSA-512` (`0x02`)** once FIPS 206 finalizes |
 | **Conservative Vaults** | Bitcoin / Aptos / Sui: `SLH-DSA-128s`; Solana: Winternitz | **`SLH-DSA-SHAKE-128s` (`0x03`)** — stateless (no state-reuse footguns!) and uses pure Keccak/SHAKE256 |
 | **Address Migration** | Sui Aliases / Aptos AuthKey rotation | **Keep 20B `types.Address`**, add `0x02` PQ class byte + **`AuthRegistry` in-place rotation** for locked `0x00` stakes/Pillars |
-| **Bandwidth Control** | Solana `Tx v1` (`4 KiB`); Bitcoin SegWit weight | **Sequential Account-Chain PK Caching** (omit `PublicKey` after `Height = 1`) + **Dynamic Plasma witness byte pricing** |
-| **Consensus Signing** | Solana `Quantumglow`; Ethereum STARK-XMSS | **Direct `ML-DSA-44` / `FN-DSA-512`** (`1` sig per 10s in `LegacyDposV1`; `21` sigs = `14–51 KB` in Narwhal v3 — **skip complex STARK aggregation!**) |
-| **Dormant Account Rescue** | Solana `Ed25519-PoKoS`; Bitcoin `BIP-361` Phase C | **Adopt `Ed25519-PoKoS`** over Zenon's exact `BIP-39` → `SLIP-0010` (`m/44'/73404'/i'`) derivation circuit in Phase 3 |
+| **Bandwidth Control** | Solana: larger-transaction proposals; Bitcoin SegWit weight | **Sequential Account-Chain PK Caching** (omit `PublicKey` after `Height = 1`) + **Dynamic Plasma witness byte pricing** |
+| **Consensus Signing** | Solana `Quantumglow` (proposal); Ethereum STARK-XMSS | **Direct `ML-DSA-44` / `FN-DSA-512`** (`1` sig per 10s in `LegacyDposV1`; `21` sigs = `14–51 KB` in Narwhal v3 — **skip complex STARK aggregation!**) |
+| **Dormant Account Rescue** | EdDSA seed-knowledge proofs (Mysten Labs, ePrint 2025/1368); Bitcoin `BIP-361` Phase C | **Adopt `Ed25519-PoKoS`** over Zenon's exact `BIP-39` → `SLIP-0010` (`m/44'/73404'/i'`) derivation circuit in Phase 3 |
